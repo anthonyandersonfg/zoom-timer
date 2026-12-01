@@ -1,8 +1,8 @@
 export const DEFAULT_MINUTES = 60;
 
 export function paintLayout(badge, layout) {
-  badge.dataset.size = layout?.size ?? "medium";
-  badge.dataset.position = layout?.position ?? "top-center";
+  badge.dataset.size = layout?.size ?? "small";
+  badge.dataset.position = layout?.position ?? "top-right";
 }
 
 export function remainingMs(timer, now = Date.now()) {

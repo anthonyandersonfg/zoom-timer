@@ -75,13 +75,13 @@ function runController() {
     const tone = audio.createOscillator();
     const volume = audio.createGain();
     tone.type = "sine";
-    tone.frequency.value = 660;
+    tone.frequency.value = 880;
     volume.gain.setValueAtTime(0, startAt);
-    volume.gain.linearRampToValueAtTime(0.035, startAt + 0.02);
-    volume.gain.exponentialRampToValueAtTime(0.001, startAt + 0.25);
+    volume.gain.linearRampToValueAtTime(0.047, startAt + 0.008);
+    volume.gain.exponentialRampToValueAtTime(0.001, startAt + 0.34);
     tone.connect(volume).connect(audio.destination);
     tone.start(startAt);
-    tone.stop(startAt + 0.26);
+    tone.stop(startAt + 0.35);
   }
 
   function alertAtExpiry(left) {
@@ -203,6 +203,34 @@ function runController() {
     timer = { remaining, deadline: Date.now() + remaining };
   }
 
+  async function showOverlay({ resetOnFailure = false } = {}) {
+    busy = true;
+    overlay = "opening";
+    paint();
+    notice(previewMode ? previewMessage : "Starting Zoom Camera Mode. First use can take a moment.");
+    try {
+      await link.show();
+      if (!meetingEnded) {
+        overlay = "visible";
+        notice(previewMode ? previewMessage : "Attendees see the timer when your Zoom video is on.");
+      }
+    } catch (error) {
+      console.warn(error);
+      if (!meetingEnded) {
+        if (resetOnFailure) readyTimer();
+        const hidden = error.cameraWasRequested ? await hideOverlay() : true;
+        if (!meetingEnded) {
+          if (hidden) overlay = "hidden";
+          notice(hidden ? (error.message || "Zoom couldn’t show the timer.")
+            : "Zoom couldn’t confirm the overlay state. Use Retry hiding or check your video.", true);
+        }
+      }
+    } finally {
+      busy = false;
+      paint();
+    }
+  }
+
   element("duration").addEventListener("submit", (event) => {
     event.preventDefault();
     if (!busy && !minutes.disabled && readDuration()) resetTimer();
@@ -234,43 +262,33 @@ function runController() {
       phase = "paused";
       timer = { remaining, deadline: null };
     } else {
-      if (phase === "ready" && !readDuration()) return;
+      const newCountdown = phase === "ready";
+      if (newCountdown && !readDuration()) return;
       prepareSound();
-      startTimer(phase === "paused" ? timer.remaining : duration * 60_000);
+      startTimer(newCountdown ? duration * 60_000 : timer.remaining);
+      if (newCountdown && overlay === "hidden" && link && !meetingEnded) {
+        void showOverlay();
+        return;
+      }
     }
     void updateTimer();
   });
 
   toggle.addEventListener("click", async () => {
-    if (busy || !link) return;
-    const showing = overlay === "hidden";
-    const startOnShow = showing && phase === "ready";
-    if (startOnShow && !readDuration()) return;
-    if (showing) prepareSound();
-    if (startOnShow) startTimer(duration * 60_000);
+    if (busy || !link || meetingEnded) return;
+    if (overlay === "hidden") {
+      const startOnShow = phase === "ready";
+      if (startOnShow && !readDuration()) return;
+      prepareSound();
+      if (startOnShow) startTimer(duration * 60_000);
+      await showOverlay({ resetOnFailure: startOnShow });
+      return;
+    }
     busy = true;
-    overlay = showing ? "opening" : "closing";
+    overlay = "closing";
     paint();
-    if (showing) {
-      notice(previewMode ? previewMessage : "Starting Zoom Camera Mode. First use can take a moment.");
-      try {
-        await link.show();
-        if (!meetingEnded) {
-          overlay = "visible";
-          notice(previewMode ? previewMessage : "Attendees see the timer when your Zoom video is on.");
-        }
-      } catch (error) {
-        console.warn(error);
-        if (!meetingEnded) {
-          if (startOnShow) readyTimer();
-          const hidden = error.cameraWasRequested ? await hideOverlay() : true;
-          if (hidden) overlay = "hidden";
-          notice(hidden ? (error.message || "Zoom couldn’t show the timer.")
-            : "Zoom couldn’t confirm the overlay state. Use Retry hiding or check your video.", true);
-        }
-      }
-    } else {
-      const hidden = await hideOverlay();
+    const hidden = await hideOverlay();
+    if (!meetingEnded) {
       notice(hidden ? (previewMode ? previewMessage : "Show the overlay whenever you need it.")
         : "Zoom couldn’t hide the overlay. Use Retry hiding or check your video.", !hidden);
     }
@@ -297,7 +315,7 @@ function runController() {
         notice("Meeting ended. Open Host Timer in your next meeting to use the overlay.");
         paint();
       });
-      notice("Turn on your Zoom video before showing the overlay.");
+      notice("Turn on your Zoom video, then press Start to show the timer.");
       paint();
     },
     preview() {
