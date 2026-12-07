@@ -1,5 +1,6 @@
 import { DEFAULT_MINUTES, followTimer, paintLayout, paintTimer, remainingMs } from "./timer.js";
 import { cameraLink, capabilities, configureZoom, runCamera } from "./zoom.js";
+import { connectIndicatorTest } from "./indicator-test.js";
 
 const element = (id) => document.getElementById(id);
 const previewMode = new URLSearchParams(location.search).get("preview") === "1";
@@ -303,6 +304,7 @@ function runController() {
         notice("Start or host a meeting in Zoom Workplace on your Mac, then open Host Timer from Apps.");
         return;
       }
+      connectIndicatorTest(sdk, config);
       const missing = capabilities.filter((api) => config.unsupportedApis?.includes(api));
       if (missing.length) {
         notice("Camera Mode is unavailable. Check the Zoom client version and the app’s SDK capabilities.", true);

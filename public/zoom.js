@@ -7,6 +7,9 @@ export const capabilities = [
 
 const channel = "host-timer:v1";
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const stagingHost = "zoom-timer-stagin.anthonyanderson-dev8753.workers.dev";
+export const indicatorTestEnabled = location.hostname === stagingHost;
+export const indicatorCapabilities = ["setDynamicIndicator", "removeDynamicIndicator"];
 
 function messageFrom(event) {
   let message = event.payload ?? event;
@@ -47,7 +50,8 @@ export async function configureZoom() {
     });
   }
   const sdk = window.zoomSdk;
-  const config = await sdk.config({ version: "0.16", capabilities, timeout: 8000 });
+  const requested = indicatorTestEnabled ? [...capabilities, ...indicatorCapabilities] : capabilities;
+  const config = await sdk.config({ version: "0.16", capabilities: requested, timeout: 8000 });
   return { sdk, config };
 }
 
