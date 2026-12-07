@@ -4,7 +4,7 @@ Host Timer adds a countdown to the host’s outgoing video through Zoom Apps Cam
 
 ## Controls
 
-- Set a duration from 1 to 180 minutes, or use a 15, 30, or 60 minute preset. The default is 60 minutes.
+- Set a duration from 1 to 180 minutes, or use a 45, 60, or 75 minute preset. The default is 60 minutes.
 - Each meeting starts with the saved duration, overlay size and position, and sound preference. These settings are stored locally on the device.
 - The overlay starts hidden. **Show on camera** starts a ready timer and displays it. **Hide from camera** removes the overlay while a running timer keeps counting.
 - Use **Start** to run the timer without showing it. **Pause**, **Resume**, and **Reset** work during the countdown and during overtime.
