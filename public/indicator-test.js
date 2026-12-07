@@ -36,7 +36,7 @@ export function connectIndicatorTest(sdk, config) {
         if (ended) return;
         if (role !== "host") throw new Error("Only the host can start this test.");
         await sdk.setDynamicIndicator({
-          timer: { action: "start", direction: "down", start: 120, withSound: false },
+          timer: { action: "start", direction: "down", start: 120_000, withSound: false },
         });
       }
       if (ended) return;
